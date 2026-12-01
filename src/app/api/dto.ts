@@ -1393,6 +1393,11 @@ export interface ReleaseRequestDto {
   readonly deployHoldBy?: string | null;
   readonly deployHoldAt?: string | null;
   /**
+   * Why that last switch was made, as its caller gave it (qits-2806): null when it gave none, and
+   * absent on a service build older than the field.
+   */
+  readonly deployHoldReason?: string | null;
+  /**
    * The quality gates as the service reports them, keyed by a lowercase `kind`. Only read here for
    * the `deployment-not-rolled-back` gate's detail, which is the one place a held deploy names the
    * deployment request a person has to approve; absent on older builds.

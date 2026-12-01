@@ -32,7 +32,10 @@ const HELD = 'a release request whose deploy is held';
 /** A request still waiting for a person, which is where a hold is switched on. */
 const AWAITING_APPROVAL = 'a release request awaiting approval';
 
-/** What the hold control reads of a request: the row it replaces, the flag, and who switched it. */
+/**
+ * What the hold control reads of a request: the row it replaces, the flag, who switched it, and the
+ * reason they gave (qits-2806).
+ */
 const DEPLOY_HOLD = [
   'request.id',
   'request.repoId',
@@ -40,6 +43,7 @@ const DEPLOY_HOLD = [
   'request.deployHold',
   'request.deployHoldBy',
   'request.deployHoldAt',
+  'request.deployHoldReason',
 ] as const;
 
 const dir = mkdtempSync(join(tmpdir(), 'qits-projects-frontend-release-requests-api-pact-'));
@@ -81,18 +85,22 @@ describe('qits-projects-frontend → qits-projects-service pact: ReleaseRequests
       );
       expect(request.deployHold).toBe(true);
       expect(request.deployHoldBy).toBeTruthy();
+      expect(request.deployHoldReason).toBeTruthy();
     });
   });
 
-  it('hold-deploy: holds a request’s deploy for approval', () => {
+  it('hold-deploy: holds a request’s deploy for approval, with a reason', () => {
     const op = 'setReleaseRequestDeployHold';
+    const reason = (masters.operation(AWAITING_APPROVAL, op).body as { reason: string }).reason;
     return given(AWAITING_APPROVAL, op, 'hold-deploy').executeTest(async (server) => {
       const request = await apiAt(server.url, ReleaseRequestsApi).setDeployHold(
         param(AWAITING_APPROVAL, op, 'repositoryId'),
         param(AWAITING_APPROVAL, op, 'requestId'),
         true,
+        reason,
       );
       expect(request.deployHold).toBe(true);
+      expect(request.deployHoldReason).toBe(reason);
     });
   });
 

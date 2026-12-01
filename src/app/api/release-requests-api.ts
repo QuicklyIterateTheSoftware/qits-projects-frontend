@@ -460,7 +460,7 @@ export class ReleaseRequestsApi {
 
   /**
    * Hold this request's deploy for a person's approval, or release the hold (qits-2268) — `PUT
-   * …/deploy-hold` with `{ hold }`.
+   * …/deploy-hold` with `{ hold, reason }`.
    *
    * <p>The value is read when the request releases, so the service takes it only while the request
    * is `PENDING`, `READY`, `REJECTED` or `CONFLICTED`; any other state answers **409** with a sentence
@@ -470,16 +470,24 @@ export class ReleaseRequestsApi {
    *
    * <p>The whole request comes back with `deployHoldBy` and `deployHoldAt` naming who switched it,
    * for {@link approve}'s own reason: it replaces the row rather than being followed by a re-read.
+   *
+   * <p>The reason (qits-2806) is optional and recorded as `deployHoldReason`. A blank one is left out
+   * of the body rather than sent as null or empty: the door takes the key as optional, and a body
+   * without it is exactly what the service's own recording of a reasonless switch holds.
    */
   async setDeployHold(
     repoId: string,
     requestId: string,
     hold: boolean,
+    reason?: string | null,
   ): Promise<ReleaseRequestDto> {
+    const given = reason?.trim();
+    const body = given ? { hold, reason: given } : { hold };
     const response = await firstValueFrom(
-      this.http.put<ReleaseRequestResponse>(`${this.requestBase(repoId, requestId)}/deploy-hold`, {
-        hold,
-      }),
+      this.http.put<ReleaseRequestResponse>(
+        `${this.requestBase(repoId, requestId)}/deploy-hold`,
+        body,
+      ),
     );
     return response.request;
   }

@@ -29,6 +29,9 @@ import { canSetDeployHold, heldDeploy } from './release-requests-model';
  * qits-deployments resolves to the same page. Both are scoped to the project alone, the shape every
  * other link into that application on this page has.
  *
+ * <p>An optional reason (qits-2806) is typed beside the switch while it can be taken, sent with the
+ * switch, and read back after the byline as the request's `deployHoldReason`.
+ *
  * <p>Nothing is drawn against a service build older than the field: `deployHold` absent means there
  * is no door to switch, and a control that could only ever answer 404 would be worse than none.
  *
@@ -60,11 +63,25 @@ import { canSetDeployHold, heldDeploy } from './release-requests-model';
           />
           Hold deploy for approval
         </label>
+        @if (settable()) {
+          <input
+            class="reason"
+            type="text"
+            placeholder="Reason (optional)"
+            aria-label="Reason for switching the deploy hold"
+            [value]="reason()"
+            [disabled]="busy()"
+            (input)="typed($event)"
+          />
+        }
         @if (request().deployHoldBy; as by) {
           <span class="who">
             switched {{ request().deployHold ? 'on' : 'off' }} by {{ by }}
             @if (request().deployHoldAt; as at) {
               <span [title]="instant(at)">{{ ago(at) }}</span>
+            }
+            @if (request().deployHoldReason; as why) {
+              <span class="why">— {{ why }}</span>
             }
           </span>
         }
@@ -115,9 +132,17 @@ import { canSetDeployHold, heldDeploy } from './release-requests-model';
       align-items: baseline;
       gap: 0.35rem;
     }
+    .reason {
+      min-width: 12rem;
+      border: 1px solid #d1d5db;
+      border-radius: 0.25rem;
+      padding: 0.1rem 0.35rem;
+      font: inherit;
+    }
     .who {
       font-size: 0.8rem;
       color: #6b7280;
+      overflow-wrap: anywhere;
     }
     .failed {
       flex-basis: 100%;
@@ -174,10 +199,18 @@ export class ReleaseDeployHold {
 
   protected readonly failure = signal<string | null>(null);
 
+  /** The reason to send with the next switch (qits-2806): optional, and cleared once it is taken. */
+  protected readonly reason = signal('');
+
+  protected typed(event: Event): void {
+    this.reason.set((event.target as HTMLInputElement).value);
+  }
+
   /**
-   * Put the switch to the service, and hand the whole answered request back to the host. A refusal
-   * leaves the box saying what the service still holds: the bound value never changed, so nothing
-   * would redraw it on its own.
+   * Put the switch to the service, with the reason typed beside it if any, and hand the whole
+   * answered request back to the host. A refusal leaves the box saying what the service still
+   * holds: the bound value never changed, so nothing would redraw it on its own. The reason is kept
+   * on a refusal, so it need not be typed again.
    */
   protected async toggle(event: Event): Promise<void> {
     const box = event.target as HTMLInputElement;
@@ -186,7 +219,10 @@ export class ReleaseDeployHold {
     this.busy.set(true);
     this.failure.set(null);
     try {
-      this.changed.emit(await this.api.setDeployHold(request.repoId, request.id, hold));
+      this.changed.emit(
+        await this.api.setDeployHold(request.repoId, request.id, hold, this.reason()),
+      );
+      this.reason.set('');
     } catch (error) {
       this.failure.set(describeError(error));
       box.checked = request.deployHold ?? false;
