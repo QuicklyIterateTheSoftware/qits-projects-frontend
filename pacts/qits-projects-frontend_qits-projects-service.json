@@ -1306,7 +1306,8 @@
       "request": {
         "body": {
           "content": {
-            "hold": true
+            "hold": true,
+            "reason": "Waiting for a person to try the export first."
           },
           "contentType": "application/json",
           "encoded": false
@@ -1343,6 +1344,7 @@
               "deployHold": true,
               "deployHoldAt": "2026-01-01T00:00:00Z",
               "deployHoldBy": "dev",
+              "deployHoldReason": "Waiting for a person to try the export first.",
               "id": "00000000-0000-4000-8000-000000000003",
               "repoId": "00000000-0000-4000-8000-000000000002",
               "state": "PENDING"
@@ -1376,6 +1378,14 @@
               ]
             },
             "$.request.deployHoldBy": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.request.deployHoldReason": {
               "combine": "AND",
               "matchers": [
                 {
@@ -2411,6 +2421,7 @@
               "deployHold": false,
               "deployHoldAt": "2026-01-01T00:00:00Z",
               "deployHoldBy": "dev",
+              "deployHoldReason": null,
               "id": "00000000-0000-4000-8000-000000000003",
               "repoId": "00000000-0000-4000-8000-000000000002",
               "state": "PENDING"
@@ -2672,6 +2683,7 @@
               "deployHold": true,
               "deployHoldAt": "2026-01-01T00:00:00Z",
               "deployHoldBy": "dana.weber",
+              "deployHoldReason": "The export waits for the owner to try it first.",
               "id": "00000000-0000-4000-8000-000000000003",
               "repoId": "00000000-0000-4000-8000-000000000002",
               "state": "PENDING"
@@ -2705,6 +2717,14 @@
               ]
             },
             "$.request.deployHoldBy": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.request.deployHoldReason": {
               "combine": "AND",
               "matchers": [
                 {

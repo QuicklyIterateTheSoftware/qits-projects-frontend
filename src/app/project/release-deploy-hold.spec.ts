@@ -76,7 +76,7 @@ function releasedAndHeld(overrides: Partial<ReleaseRequestDto> = {}): ReleaseReq
  * The deploy-hold switch and the held-deploy note (qits-2268).
  *
  * <p>Three things are pinned. **Where the switch is live** — exactly the four states the door takes,
- * and inert rather than gone everywhere else. **The write** — a `PUT` of `{ hold }` whose answer is
+ * and inert rather than gone everywhere else. **The write** — a `PUT` of `{ hold, reason? }` whose answer is
  * emitted whole, and a 409 drawn in the service's own words with the box put back. **The note** —
  * drawn only while a released request's deployment gate says it is held, linking the deployment
  * request the sentence names.
@@ -168,6 +168,34 @@ describe('ReleaseDeployHold', () => {
 
       expect(element().querySelector('.who')).toBeNull();
     });
+
+    it('reads the reason the last switch gave after its byline (qits-2806)', async () => {
+      await mount(
+        request({
+          deployHold: true,
+          deployHoldBy: 'dana.weber',
+          deployHoldReason: 'The export waits for the owner to try it first.',
+        }),
+      );
+
+      expect(element().querySelector('.who .why')?.textContent).toContain(
+        'The export waits for the owner to try it first.',
+      );
+    });
+
+    it('draws no reason where the switch gave none', async () => {
+      await mount(request({ deployHoldBy: 'dev', deployHoldReason: null }));
+
+      expect(element().querySelector('.why')).toBeNull();
+    });
+
+    it('offers a reason input only while the switch can be taken', async () => {
+      await mount(request());
+      expect(element().querySelector('input.reason')).not.toBeNull();
+
+      await mount(request({ state: 'RELEASED' }));
+      expect(element().querySelector('input.reason')).toBeNull();
+    });
   });
 
   describe('switching it', () => {
@@ -195,6 +223,38 @@ describe('ReleaseDeployHold', () => {
       const put = http.expectOne(HOLD);
       expect(put.request.body).toEqual({ hold: false });
       put.flush({ request: request() });
+      await settle();
+    });
+
+    /** qits-2806: the typed reason rides the switch, trimmed, and is cleared once it is taken. */
+    it('sends the typed reason with the switch', async () => {
+      await mount(request());
+
+      const field = element().querySelector<HTMLInputElement>('input.reason')!;
+      field.value = '  Waiting for a person to try the export first.  ';
+      field.dispatchEvent(new Event('input'));
+      await click();
+      const put = http.expectOne(HOLD);
+      expect(put.request.body).toEqual({
+        hold: true,
+        reason: 'Waiting for a person to try the export first.',
+      });
+      put.flush({ request: request({ deployHold: true }) });
+      await settle();
+
+      expect(element().querySelector<HTMLInputElement>('input.reason')?.value).toBe('');
+    });
+
+    it('leaves a blank reason out of the body', async () => {
+      await mount(request());
+
+      const field = element().querySelector<HTMLInputElement>('input.reason')!;
+      field.value = '   ';
+      field.dispatchEvent(new Event('input'));
+      await click();
+      const put = http.expectOne(HOLD);
+      expect(put.request.body).toEqual({ hold: true });
+      put.flush({ request: request({ deployHold: true }) });
       await settle();
     });
 
