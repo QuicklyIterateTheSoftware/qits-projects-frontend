@@ -107,7 +107,7 @@ export function repositoryLabel(
  * @param origin the git host's **own** origin, so the address reads
  *   `githost.<domain>/git/<slug>/<name>.git`. Every service has a host of its own now, so the
  *   apex spelling is no longer the platform's address for anything — the caller asks the
- *   navigation for `qits-githost` and passes what it answers.
+ *   navigation for the application at host `githost` and passes what it answers.
  *
  * @param project the project segment, which is the project's **slug**: `/git/qits/qits-ci` is what
  *   a person is given to clone. qits-projects resolves the segment by id first and then by slug, so

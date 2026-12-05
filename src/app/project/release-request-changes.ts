@@ -31,6 +31,7 @@ import { Async } from '../ui/async';
 import { Empty } from '../ui/empty';
 import { NONE, formatInstant, formatRelativeTime, shortSha } from '../ui/format';
 import { LOADING, failed, ready, type Loadable } from '../ui/loadable';
+import { injectGithostApp } from '../ui/githost';
 
 /** One gitlink path split from the file inside it — the two halves the submodule reads address by. */
 interface Hoisted {
@@ -180,7 +181,9 @@ interface Hoisted {
                           <li class="commit">
                             <span class="ref" [title]="commit.hash">{{ commit.shortHash }}</span>
                             <span class="message"
-                              ><qits-commit-message [message]="commit.message" [project]="project()"
+                              ><qits-commit-message
+                                [message]="commit.message"
+                                [project]="project()"
                             /></span>
                             <span class="author">{{ commit.author }}</span>
                             <span class="when" [title]="instant(commit.date)">{{
@@ -332,6 +335,8 @@ export class ReleaseRequestChanges {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly appLinks = inject(QitsAppLinks);
+  /** The git host's application name, found by its host `githost` (qits-3133). */
+  private readonly githostApp = injectGithostApp();
 
   /** What the address says is on screen — never the route parameters, which is the platform rule. */
   private readonly scope = inject(QITS_SCOPE).scope;
@@ -537,7 +542,7 @@ export class ReleaseRequestChanges {
     const scope = this.siblingScope(path, expansion?.name ?? ref.name);
     const link = (sha: string | null) =>
       sha && scope
-        ? this.appLinks.href('qits-githost', `commit/${encodeURIComponent(sha)}`, scope)
+        ? this.appLinks.href(this.githostApp(), `commit/${encodeURIComponent(sha)}`, scope)
         : undefined;
     return { oldSha, newSha, oldHref: link(oldSha), newHref: link(newSha) };
   });

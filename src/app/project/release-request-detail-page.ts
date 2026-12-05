@@ -54,6 +54,7 @@ import {
   supersedingRef,
 } from './release-requests-model';
 import { ReleaseSources } from './release-sources';
+import { injectGithostApp } from '../ui/githost';
 
 /** One artifact with the addresses this platform can actually spell for it. */
 interface DrawnArtifact {
@@ -661,6 +662,8 @@ export class ReleaseRequestDetailPage {
   private readonly api = inject(ReleaseRequestsApi);
 
   private readonly appLinks = inject(QitsAppLinks);
+  /** The git host's application name, found by its host `githost` (qits-3133). */
+  private readonly githostApp = injectGithostApp();
 
   /** Optional exactly as the shared layout has it: an application always has one, a spec need not. */
   private readonly source = inject(QITS_REPOSITORIES, { optional: true });
@@ -848,7 +851,11 @@ export class ReleaseRequestDetailPage {
   protected readonly tagHref = computed(() => {
     const version = this.row()?.version;
     return version
-      ? this.appLinks.href('qits-githost', `tags/${encodeURIComponent(version)}`, this.addressed())
+      ? this.appLinks.href(
+          this.githostApp(),
+          `tags/${encodeURIComponent(version)}`,
+          this.addressed(),
+        )
       : undefined;
   });
 
@@ -856,7 +863,7 @@ export class ReleaseRequestDetailPage {
   protected readonly releasedCommitHref = computed(() => {
     const sha = this.row()?.releasedSha;
     return sha
-      ? this.appLinks.href('qits-githost', `commit/${encodeURIComponent(sha)}`, this.addressed())
+      ? this.appLinks.href(this.githostApp(), `commit/${encodeURIComponent(sha)}`, this.addressed())
       : undefined;
   });
 

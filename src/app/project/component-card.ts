@@ -12,6 +12,7 @@ import { QitsAppLinks, QitsBadge, QitsButton, QitsCard } from '@qits/ui-componen
 import { normalizeArchetype, type RepositoryDto } from '../api/dto';
 import type { QitsBadgeTone } from '@qits/ui-components';
 import { NONE, cloneUrl, formatInstant, formatRelativeTime, repositoryLabel } from '../ui/format';
+import { injectGithostApp } from '../ui/githost';
 
 /** What the backup badge says, and how loudly. `title` is the hover text; it may be empty. */
 export interface BackupBadge {
@@ -189,6 +190,8 @@ export function backupBadge(
 export class ComponentCard {
   private readonly document = inject(DOCUMENT);
   private readonly appLinks = inject(QitsAppLinks);
+  /** The git host's application name, found by its host `githost` (qits-3133). */
+  private readonly githostApp = injectGithostApp();
 
   readonly repository = input.required<RepositoryDto>();
 
@@ -248,7 +251,7 @@ export class ComponentCard {
   protected readonly clone = computed(() => {
     const repository = this.repository();
     const origin =
-      this.appLinks.origin('qits-githost') ??
+      this.appLinks.origin(this.githostApp()) ??
       this.appLinks.environmentOrigin() ??
       this.document.location?.origin ??
       '';

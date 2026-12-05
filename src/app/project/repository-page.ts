@@ -19,6 +19,7 @@ import { NONE, cloneUrl, repositoryLabel } from '../ui/format';
 import { LOADING, failed, ready, type Loadable } from '../ui/loadable';
 import { NotFound } from '../not-found/not-found';
 import { backupBadge } from './component-card';
+import { injectGithostApp } from '../ui/githost';
 
 /**
  * One repository: what it is, where it is cloned from, and the way in to every application that
@@ -173,6 +174,8 @@ export class RepositoryPage {
   private readonly api = inject(ProjectsApi);
   private readonly param = inject(ProjectParam);
   private readonly appLinks = inject(QitsAppLinks);
+  /** The git host's application name, found by its host `githost` (qits-3133). */
+  private readonly githostApp = injectGithostApp();
   private readonly document = inject(DOCUMENT);
 
   /** What the address says is on screen — never the route parameters, which is the platform rule. */
@@ -255,7 +258,7 @@ export class RepositoryPage {
     const repository = this.repository();
     if (!repository) return '';
     const origin =
-      this.appLinks.origin('qits-githost') ??
+      this.appLinks.origin(this.githostApp()) ??
       this.appLinks.environmentOrigin() ??
       this.document.location?.origin ??
       '';
